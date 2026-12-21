@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clínica Médica - Atendimento</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --borda: #d9dee6; --texto: #1f2933; --suave: #5b6672;
+    --azul: #1d6fd8; --azul-esc: #1559ad; --verde: #1b8a5a; --vermelho: #c0392b; --amarelo: #b7791f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--texto); }
+  header { background: var(--azul); color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 4px 0 0; font-size: .875rem; opacity: .85; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px;
+         grid-template-columns: 1fr 1fr; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--borda); border-radius: 8px; padding: 16px; }
+  section.larga { grid-column: 1 / -1; }
+  h2 { margin: 0 0 12px; font-size: 1rem; }
+  label { display: block; font-size: .8125rem; color: var(--suave); margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 6px;
+                  font: inherit; background: #fff; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+  .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid var(--azul); background: var(--azul);
+           color: #fff; border-radius: 6px; cursor: pointer; }
+  button:hover { background: var(--azul-esc); }
+  button.sec { background: #fff; color: var(--azul); }
+  button.sec:hover { background: #eef4fc; }
+  button.perigo { background: #fff; color: var(--vermelho); border-color: var(--vermelho); }
+  button.perigo:hover { background: #fdf0ee; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+  th { color: var(--suave); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; }
+  td.vazio { color: var(--suave); text-align: center; padding: 20px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .Emergência { background: #fdecea; color: var(--vermelho); }
+  .Urgência { background: #fdf3dc; color: var(--amarelo); }
+  .Normal { background: #e3f4ec; color: var(--verde); }
+  #aviso { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: 90vw;
+           padding: 10px 16px; border-radius: 6px; color: #fff; display: none; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  #aviso.ok { background: var(--verde); } #aviso.erro { background: var(--vermelho); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Clínica Médica - Atendimento</h1>
+  <p>Fila com prioridade (Emergência, Urgência, Normal), histórico e desfazer última operação</p>
+</header>
+
+<main>
+  <section>
+    <h2>Cadastrar paciente</h2>
+    <form id="form-paciente">
+      <label for="nome">Nome</label>
+      <input id="nome" required maxlength="80" autocomplete="off">
+      <label for="motivo">Motivo da consulta</label>
+      <input id="motivo" required maxlength="120" autocomplete="off">
+      <div class="linha">
+        <div>
+          <label for="prioridade">Prioridade</label>
+          <select id="prioridade">
+            <option>Normal</option><option>Urgência</option><option>Emergência</option>
+          </select>
+        </div>
+        <div>
+          <label for="id">ID (opcional)</label>
+          <input id="id" type="number" min="1" placeholder="automático">
+        </div>
+      </div>
+      <div class="acoes"><button type="submit">Cadastrar</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Fila de espera</h2>
+    <table>
+      <thead><tr><th>#</th><th>Nome</th><th>Motivo</th><th>Prioridade</th></tr></thead>
+      <tbody id="fila"></tbody>
+    </table>
+    <div class="acoes">
+      <button id="btn-chamar" type="button">Chamar próximo</button>
+      <button id="btn-desfazer" type="button" class="sec">Desfazer última operação</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pacientes cadastrados</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Nome</th><th>Prioridade</th><th></th></tr></thead>
+      <tbody id="pacientes"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Histórico de atendimentos</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Nome</th><th>Motivo</th></tr></thead>
+      <tbody id="historico"></tbody>
+    </table>
+    <div class="acoes">
+      <button id="btn-cancelar" type="button" class="perigo">Cancelar último atendimento</button>
+    </div>
+  </section>
+</main>
+
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let temporizador;
+
+  function avisar(texto, tipo) {
+    const el = $('aviso');
+    el.textContent = texto;
+    el.className = tipo;
+    el.style.display = 'block';
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => { el.style.display = 'none'; }, 3500);
+  }
+
+  async function api(caminho, opcoes) {
+    const resposta = await fetch(caminho, opcoes);
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.erro || 'Erro inesperado');
+    return dados;
+  }
+
+  // Constrói linhas com textContent (nunca innerHTML com dados do usuário) para evitar XSS.
+  function celula(linha, texto) {
+    const td = document.createElement('td');
+    td.textContent = texto;
+    linha.appendChild(td);
+    return td;
+  }
+
+  function tagPrioridade(linha, prioridade) {
+    const td = document.createElement('td');
+    const span = document.createElement('span');
+    span.className = 'tag ' + prioridade;
+    span.textContent = prioridade;
+    td.appendChild(span);
+    linha.appendChild(td);
+  }
+
+  function preencher(idTabela, lista, colunas, montar) {
+    const corpo = $(idTabela);
+    corpo.replaceChildren();
+    if (lista.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = colunas;
+      td.className = 'vazio';
+      td.textContent = 'Nenhum registro';
+      tr.appendChild(td);
+      corpo.appendChild(tr);
+      return;
+    }
+    lista.forEach((p, i) => {
+      const tr = document.createElement('tr');
+      montar(tr, p, i);
+      corpo.appendChild(tr);
+    });
+  }
+
+  async function atualizar() {
+    const [pacientes, fila, historico] = await Promise.all([
+      api('/api/pacientes'), api('/api/fila'), api('/api/historico')
+    ]);
+
+    preencher('fila', fila, 4, (tr, p, i) => {
+      celula(tr, i + 1); celula(tr, p.nome); celula(tr, p.motivoConsulta); tagPrioridade(tr, p.prioridade);
+    });
+
+    preencher('pacientes', pacientes, 4, (tr, p) => {
+      celula(tr, p.id); celula(tr, p.nome); tagPrioridade(tr, p.prioridade);
+      const td = document.createElement('td');
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'sec';
+      botao.textContent = 'Colocar na fila';
+      botao.addEventListener('click', () => executar(() => api('/api/fila/' + p.id, { method: 'POST' })));
+      td.appendChild(botao);
+      tr.appendChild(td);
+    });
+
+    preencher('historico', historico, 3, (tr, p) => {
+      celula(tr, p.id); celula(tr, p.nome); celula(tr, p.motivoConsulta);
+    });
+  }
+
+  async function executar(acao) {
+    try {
+      const resultado = await acao();
+      if (resultado && resultado.mensagem) avisar(resultado.mensagem, 'ok');
+      await atualizar();
+    } catch (e) {
+      avisar(e.message, 'erro');
+    }
+  }
+
+  $('form-paciente').addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const corpo = {
+      nome: $('nome').value.trim(),
+      motivoConsulta: $('motivo').value.trim(),
+      prioridade: $('prioridade').value
+    };
+    if ($('id').value !== '') corpo.id = Number($('id').value);
+    executar(async () => {
+      const paciente = await api('/api/pacientes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo)
+      });
+      $('form-paciente').reset();
+      return { mensagem: 'Paciente cadastrado (ID ' + paciente.id + ').' };
+    });
+  });
+
+  $('btn-chamar').addEventListener('click', () => executar(() => api('/api/fila/chamar', { method: 'POST' })));
+  $('btn-desfazer').addEventListener('click', () => executar(() => api('/api/desfazer', { method: 'POST' })));
+  $('btn-cancelar').addEventListener('click', () => {
+    if (confirm('Cancelar o último atendimento? O paciente volta para a fila.')) {
+      executar(() => api('/api/historico/cancelar-ultimo', { method: 'POST' }));
+    }
+  });
+
+  atualizar().catch((e) => avisar(e.message, 'erro'));
+</script>
+</body>
+</html>

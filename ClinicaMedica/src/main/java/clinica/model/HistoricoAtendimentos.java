@@ -2,76 +2,47 @@ package clinica.model;
 
 import java.util.Arrays;
 
+/** Histórico de atendimentos com comportamento de pilha (o último atendido é o primeiro a sair). */
 public class HistoricoAtendimentos {
     private Paciente[] atendimentos;
     private int tamanho;
 
-    public HistoricoAtendimentos(int capacidade) {
-        atendimentos = new Paciente[capacidade];
-        tamanho = 0;
+    public HistoricoAtendimentos(int capacidadeInicial) {
+        if (capacidadeInicial <= 0) {
+            throw new IllegalArgumentException("Capacidade inicial deve ser maior que zero.");
+        }
+        this.atendimentos = new Paciente[capacidadeInicial];
+        this.tamanho = 0;
     }
 
-    // Adiciona um paciente ao histórico (com expansão dinâmica)
     public void adicionar(Paciente paciente) {
-        if (tamanho >= atendimentos.length) {
-            redimensionarCapacidade();
+        if (tamanho == atendimentos.length) {
+            atendimentos = Arrays.copyOf(atendimentos, atendimentos.length * 2);
         }
         atendimentos[tamanho++] = paciente;
     }
 
-    // Retorna Histórico de atendimentos (apenas registros válidos)
+    /** Cópia dos atendimentos, do mais antigo para o mais recente. */
     public Paciente[] getAtendimentos() {
         return Arrays.copyOf(atendimentos, tamanho);
     }
 
-    // Retorna o tamanho do histórico
     public int getTamanho() {
         return tamanho;
     }
 
-    // Remove e retorna o último paciente atendido
-    public Paciente removerERetornarUltimoAtendido() {
-        if (tamanho == 0) {
-            System.out.println("Nenhum paciente no histórico.");
-            return null;
-        }
-        return removerUltimo();
-    }
-
-    // Retorna o último paciente atendido sem removê-lo
+    /** Último atendido sem remover, ou null se vazio. */
     public Paciente getUltimoAtendido() {
+        return tamanho == 0 ? null : atendimentos[tamanho - 1];
+    }
+
+    /** Remove e retorna o último atendido, ou null se vazio. */
+    public Paciente removerUltimo() {
         if (tamanho == 0) {
             return null;
         }
-        return atendimentos[tamanho - 1];
-    }
-
-    // Remove o último paciente atendido
-    public Paciente removerUltimo() {
-        if (tamanho > 0) {
-            Paciente ultimo = atendimentos[--tamanho];
-            atendimentos[tamanho] = null; // Evita manter referência desnecessáriaS
-            return ultimo;
-        }
-        return null;
-    }
-
-    // Lista todos os atendimentos registrados
-    public void listarAtendimentos() {
-        if (tamanho == 0) {
-            System.out.println("Nenhum atendimento registrado.");
-            return;
-        }
-        System.out.println("Histórico de Atendimentos:");
-        for (int i = 0; i < tamanho; i++) {
-            System.out.println("ID: " + atendimentos[i].getId() + " - Nome: " + atendimentos[i].getNome());
-        }
-    }
-
-    // Expande a capacidade do array quando necessário
-    private void redimensionarCapacidade() {
-        int novaCapacidade = atendimentos.length * 2;
-        atendimentos = Arrays.copyOf(atendimentos, novaCapacidade);
-        System.out.println("Capacidade do histórico aumentada para " + novaCapacidade);
+        Paciente ultimo = atendimentos[--tamanho];
+        atendimentos[tamanho] = null;
+        return ultimo;
     }
 }
