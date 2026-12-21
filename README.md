@@ -13,6 +13,13 @@ Projeto de Estrutura de Dados em Java que simula o fluxo de atendimento de uma c
 - Cancelamento do último atendimento (o paciente volta para a fila).
 - Desfazer a última operação (cadastro, entrada na fila, chamada ou cancelamento).
 
+## Validações e tratamento de erros
+
+- Nome (até 80 caracteres) e motivo da consulta (até 120) são obrigatórios; o ID deve ser positivo e único.
+- A prioridade aceita apenas Emergência, Urgência ou Normal (com ou sem acento).
+- As regras lançam `ClinicaException` (`INVALIDO`, `NAO_ENCONTRADO` ou `CONFLITO`). O terminal mostra a mensagem
+  e a API converte o tipo em status HTTP: 400, 404 e 409.
+
 ## Estruturas de dados
 
 | Classe | TAD | Papel no sistema |

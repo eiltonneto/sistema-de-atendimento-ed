@@ -46,6 +46,14 @@ class ClinicaServiceTest {
     }
 
     @Test
+    void cadastrarComTextoMuitoLongoLancaInvalido() {
+        String longo = "x".repeat(500);
+        assertEquals(Tipo.INVALIDO, tipoDoErro(() -> servico.cadastrar(longo, null, "Dor", "Normal")));
+        assertEquals(Tipo.INVALIDO, tipoDoErro(() -> servico.cadastrar("Ana", null, longo, "Normal")));
+        assertEquals(0, servico.listarPacientes().length);
+    }
+
+    @Test
     void cadastrarIdRepetidoLancaConflito() {
         servico.cadastrar("Ana", 7, "Dor", "Normal");
         assertEquals(Tipo.CONFLITO, tipoDoErro(() -> servico.cadastrar("Bia", 7, "Febre", "Normal")));

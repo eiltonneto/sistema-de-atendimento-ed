@@ -37,6 +37,17 @@ class PacienteEPrioridadeTest {
     }
 
     @Test
+    void pacienteRejeitaNomeEMotivoMaioresQueOLimite() {
+        String nomeGrande = "a".repeat(Paciente.NOME_MAX + 1);
+        String motivoGrande = "b".repeat(Paciente.MOTIVO_MAX + 1);
+        assertThrows(IllegalArgumentException.class, () -> new Paciente(nomeGrande, 1, "x", Prioridade.NORMAL));
+        assertThrows(IllegalArgumentException.class, () -> new Paciente("Ana", 1, motivoGrande, Prioridade.NORMAL));
+        // exatamente no limite é aceito
+        assertEquals(Paciente.NOME_MAX,
+                new Paciente("a".repeat(Paciente.NOME_MAX), 1, "x", Prioridade.NORMAL).getNome().length());
+    }
+
+    @Test
     void pacienteComDadosInvalidosLancaExcecao() {
         assertThrows(IllegalArgumentException.class, () -> new Paciente(" ", 1, "x", Prioridade.NORMAL));
         assertThrows(IllegalArgumentException.class, () -> new Paciente(null, 1, "x", Prioridade.NORMAL));

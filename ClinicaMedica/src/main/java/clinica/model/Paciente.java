@@ -1,6 +1,9 @@
 package clinica.model;
 
 public class Paciente {
+    public static final int NOME_MAX = 80;
+    public static final int MOTIVO_MAX = 120;
+
     private final String nome;
     private final int id;
     private final String motivoConsulta;
@@ -10,11 +13,17 @@ public class Paciente {
         if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException("Nome é obrigatório.");
         }
+        if (nome.trim().length() > NOME_MAX) {
+            throw new IllegalArgumentException("Nome deve ter no máximo " + NOME_MAX + " caracteres.");
+        }
         if (id <= 0) {
             throw new IllegalArgumentException("ID deve ser um número positivo.");
         }
         if (motivoConsulta == null || motivoConsulta.isBlank()) {
             throw new IllegalArgumentException("Motivo da consulta é obrigatório.");
+        }
+        if (motivoConsulta.trim().length() > MOTIVO_MAX) {
+            throw new IllegalArgumentException("Motivo da consulta deve ter no máximo " + MOTIVO_MAX + " caracteres.");
         }
         if (prioridade == null) {
             throw new IllegalArgumentException("Prioridade é obrigatória.");

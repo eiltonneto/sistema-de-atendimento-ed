@@ -5,6 +5,7 @@ import clinica.model.Paciente;
 import clinica.service.ClinicaException;
 import clinica.service.ClinicaService;
 
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /** Interface de terminal. Só lê/mostra dados; as regras ficam no {@link ClinicaService}. */
@@ -45,6 +46,10 @@ public class Menu {
                 }
             } catch (ClinicaException e) {
                 System.out.println("Erro: " + e.getMessage());
+            } catch (NoSuchElementException e) {
+                // Scanner sem mais entrada (ex.: Ctrl+D ou entrada redirecionada acabou).
+                System.out.println("\nEntrada encerrada. Saindo...");
+                return;
             }
         } while (opcao != 0);
     }
