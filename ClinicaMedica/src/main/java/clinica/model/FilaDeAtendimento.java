@@ -1,42 +1,77 @@
 package clinica.model;
 
+import java.util.Arrays;
+
+/**
+ * Fila de atendimento com prioridade, implementada sobre array.
+ *
+ * Regra: Emergência antes de Urgência antes de Normal; dentro da mesma
+ * prioridade vale a ordem de chegada (FIFO). O array fica sempre ordenado,
+ * então o próximo a ser chamado é sempre o da posição 0.
+ */
 public class FilaDeAtendimento {
     private Paciente[] fila;
     private int tamanho;
 
-    public FilaDeAtendimento(int capacidade) {
-        fila = new Paciente[capacidade];
-        tamanho = 0;
+    public FilaDeAtendimento(int capacidadeInicial) {
+        if (capacidadeInicial <= 0) {
+            throw new IllegalArgumentException("Capacidade inicial deve ser maior que zero.");
+        }
+        this.fila = new Paciente[capacidadeInicial];
+        this.tamanho = 0;
     }
 
+    /** Insere respeitando a prioridade (inserção ordenada, estável). */
     public void adicionar(Paciente paciente) {
-        if (tamanho >= fila.length) {
-            System.out.println("Fila cheia! Não é possível adicionar mais pacientes.");
-            return;
-        }
-
+        garantirCapacidade();
         int posicao = tamanho;
-        for (int i = tamanho - 1; i >= 0; i--) {
-            if (fila[i].getValorPrioridade() > paciente.getValorPrioridade()) {
-                fila[i + 1] = fila[i];
-                posicao = i;
-            } else {
-                break;
-            }
+        // anda para trás enquanto o anterior for MENOS urgente que o novo
+        while (posicao > 0 && fila[posicao - 1].getPrioridade().compareTo(paciente.getPrioridade()) > 0) {
+            fila[posicao] = fila[posicao - 1];
+            posicao--;
         }
         fila[posicao] = paciente;
         tamanho++;
     }
 
+    /** Usado para desfazer uma chamada: o paciente volta para o início da fila. */
+    public void adicionarNoInicio(Paciente paciente) {
+        garantirCapacidade();
+        System.arraycopy(fila, 0, fila, 1, tamanho);
+        fila[0] = paciente;
+        tamanho++;
+    }
+
+    /** Remove e retorna o primeiro da fila, ou null se estiver vazia. */
     public Paciente chamarProximo() {
         if (tamanho == 0) {
-            System.out.println("Fila vazia! Nenhum paciente para chamar.");
             return null;
         }
-        Paciente paciente = fila[0];
+        Paciente proximo = fila[0];
         System.arraycopy(fila, 1, fila, 0, tamanho - 1);
         fila[--tamanho] = null;
-        return paciente;
+        return proximo;
+    }
+
+    public boolean contem(int id) {
+        for (int i = 0; i < tamanho; i++) {
+            if (fila[i].getId() == id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Remove o paciente com o ID informado. Retorna false se ele não estava na fila. */
+    public boolean remover(int id) {
+        for (int i = 0; i < tamanho; i++) {
+            if (fila[i].getId() == id) {
+                System.arraycopy(fila, i + 1, fila, i, tamanho - i - 1);
+                fila[--tamanho] = null;
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean estaVazia() {
@@ -47,31 +82,14 @@ public class FilaDeAtendimento {
         return tamanho;
     }
 
-    public Paciente getPaciente(int indice) {
-        if (indice >= 0 && indice < tamanho) {
-            return fila[indice];
-        } else {
-            throw new IndexOutOfBoundsException("Índice fora dos limites da fila.");
-        }
+    /** Cópia da fila na ordem de chamada. */
+    public Paciente[] getPacientes() {
+        return Arrays.copyOf(fila, tamanho);
     }
 
-    public void exibirFormatado() {
-        System.out.println("+----------------------------+------------+------------------------------------------------+");
-        System.out.println("| Nome                       | ID         | Motivo da Consulta                              ");
-        System.out.println("+----------------------------+------------+------------------------------------------------+");
-        for (int i = 0; i < tamanho; i++) {
-            System.out.println(fila[i].exibirFormatado());
-        }
-        System.out.println("+----------------------------+------------+------------------------------------------------+");
-    }
-
-    public void removerPaciente(Paciente paciente) {
-        for (int i = 0; i < tamanho; i++) {
-            if (fila[i].getId() == paciente.getId()) {
-                System.arraycopy(fila, i + 1, fila, i, tamanho - i - 1);
-                fila[--tamanho] = null;
-                return;
-            }
+    private void garantirCapacidade() {
+        if (tamanho == fila.length) {
+            fila = Arrays.copyOf(fila, fila.length * 2);
         }
     }
 }

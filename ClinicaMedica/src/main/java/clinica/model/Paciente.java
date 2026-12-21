@@ -1,61 +1,68 @@
-package clinica.model; // Declaração de pacote
+package clinica.model;
 
 public class Paciente {
-    private String nome;
-    private int id;
-    private String motivoConsulta;
-    private String prioridade; // 1: Emergência, : Urgência, 3: Normal
+    private final String nome;
+    private final int id;
+    private final String motivoConsulta;
+    private final Prioridade prioridade;
 
-    public Paciente(String nome, int id, String motivoConsulta, String prioridade){
-        prioridade = prioridade.trim(); // Remove espaços extras
-        if (!prioridade.equalsIgnoreCase("Emergência") &&
-            !prioridade.equalsIgnoreCase("Urgência")&&
-            !prioridade.equalsIgnoreCase("Normal")){
-            throw new IllegalArgumentException("Prioridade inválida! Deve ser 'Emergência', 'Urgência' ou 'Normal'.");
+    public Paciente(String nome, int id, String motivoConsulta, Prioridade prioridade) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Nome é obrigatório.");
         }
-        this.nome = nome;
+        if (id <= 0) {
+            throw new IllegalArgumentException("ID deve ser um número positivo.");
+        }
+        if (motivoConsulta == null || motivoConsulta.isBlank()) {
+            throw new IllegalArgumentException("Motivo da consulta é obrigatório.");
+        }
+        if (prioridade == null) {
+            throw new IllegalArgumentException("Prioridade é obrigatória.");
+        }
+        this.nome = nome.trim();
         this.id = id;
-        this.motivoConsulta = motivoConsulta;
+        this.motivoConsulta = motivoConsulta.trim();
         this.prioridade = prioridade;
     }
 
-    // Métodos Getters para retornar as variáveis
-    public String getNome(){
+    public String getNome() {
         return nome;
     }
 
-    public int getId(){
+    public int getId() {
         return id;
     }
 
-    public String getMotivoConsulta(){
+    public String getMotivoConsulta() {
         return motivoConsulta;
     }
 
-    public String getPrioridade(){return prioridade;}
-
-    // Método para obter o valor númerico da prioridade (usado na ordenação fila)
-    public int getValorPrioridade(){
-       return switch (prioridade.toLowerCase()){
-            case "emergência" -> 1;
-            case "urgência" -> 2;
-            case "normal" -> 3;
-           default -> throw new IllegalStateException("Prioridade inválida!");
-        };
+    public Prioridade getPrioridade() {
+        return prioridade;
     }
-    // toString para exibição
+
     @Override
     public String toString() {
-        return "Paciente{" +
-                "nome='" + nome + '\'' +
-                ", id=" + id +
-                ", motivoConsulta='" + motivoConsulta + '\'' +
-                ", prioridade=" + prioridade +
-                '}';
+        return "Paciente{nome='" + nome + "', id=" + id
+                + ", motivoConsulta='" + motivoConsulta + "', prioridade=" + prioridade + '}';
     }
 
-    //Método formatado para exibição
-    public String exibirFormatado(){
-        return String.format("| %-20s | %-10d | %-30s | %-10S", getNome(), getId(), getMotivoConsulta(), getPrioridade());
+    /** Uma linha de tabela para o terminal (colunas alinhadas com {@link #cabecalhoTabela()}). */
+    public String exibirFormatado() {
+        return String.format("| %-20s | %-6d | %-30s | %-11s |",
+                cortar(nome, 20), id, cortar(motivoConsulta, 30), prioridade.getDescricao());
+    }
+
+    public static String cabecalhoTabela() {
+        String linha = "+----------------------+--------+--------------------------------+-------------+";
+        return linha + "\n| Nome                 | ID     | Motivo da consulta             | Prioridade  |\n" + linha;
+    }
+
+    public static String rodapeTabela() {
+        return "+----------------------+--------+--------------------------------+-------------+";
+    }
+
+    private static String cortar(String texto, int max) {
+        return texto.length() <= max ? texto : texto.substring(0, max - 1) + "…";
     }
 }

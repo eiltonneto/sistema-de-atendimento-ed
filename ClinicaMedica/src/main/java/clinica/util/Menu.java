@@ -1,21 +1,19 @@
 package clinica.util;
 
-import clinica.model.*;
+import clinica.model.Operacao;
+import clinica.model.Paciente;
+import clinica.service.ClinicaException;
+import clinica.service.ClinicaService;
+
 import java.util.Scanner;
 
+/** Interface de terminal. Só lê/mostra dados; as regras ficam no {@link ClinicaService}. */
 public class Menu {
-    private final ListaPacientes listaPacientes;
-    private final FilaDeAtendimento fila;
-    private final HistoricoAtendimentos historico;
-    private final PilhaOperacoes pilhaOperacoes;
+    private final ClinicaService servico;
     private final Scanner scanner;
 
-    public Menu(ListaPacientes listaPacientes, FilaDeAtendimento fila,
-                HistoricoAtendimentos historico, PilhaOperacoes pilhaOperacoes) {
-        this.listaPacientes = listaPacientes;
-        this.fila = fila;
-        this.historico = historico;
-        this.pilhaOperacoes = pilhaOperacoes;
+    public Menu(ClinicaService servico) {
+        this.servico = servico;
         this.scanner = new Scanner(System.in);
     }
 
@@ -31,190 +29,101 @@ public class Menu {
             System.out.println("6. Desfazer Última Operação");
             System.out.println("7. Cancelar Último Atendimento");
             System.out.println("0. Sair");
-            opcao = lerOpcaoInt("Escolha uma opção: ");
+            opcao = lerInteiro("Escolha uma opção: ");
 
-            switch (opcao) {
-                case 1 -> cadastrarPaciente();
-                case 2 -> adicionarPacienteAFila();
-                case 3 -> chamarProximoPaciente();
-                case 4 -> verFilaDeEspera();
-                case 5 -> verHistoricoAtendimentos();
-                case 6 -> desfazerUltimaOperacao();
-                case 7 -> cancelarAtendimento();
-                case 0 -> System.out.println("Saindo...");
-                default -> System.out.println("Opção inválida!");
+            try {
+                switch (opcao) {
+                    case 1 -> cadastrarPaciente();
+                    case 2 -> adicionarPacienteAFila();
+                    case 3 -> chamarProximoPaciente();
+                    case 4 -> imprimirTabela("Fila de Espera", servico.listarFila());
+                    case 5 -> imprimirTabela("Histórico de Atendimentos", servico.listarHistorico());
+                    case 6 -> desfazerUltimaOperacao();
+                    case 7 -> cancelarAtendimento();
+                    case 0 -> System.out.println("Saindo...");
+                    default -> System.out.println("Opção inválida!");
+                }
+            } catch (ClinicaException e) {
+                System.out.println("Erro: " + e.getMessage());
             }
         } while (opcao != 0);
     }
 
-    private int lerOpcaoInt(String mensagem){
-        int opcao = -1;
-        while (true){
+    private int lerInteiro(String mensagem) {
+        while (true) {
+            System.out.print(mensagem);
             try {
-                System.out.println(mensagem);
-                opcao = Integer.parseInt(scanner.nextLine().trim());
-                break;
-            }catch (NumberFormatException e){
+                return Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
                 System.out.println("Entrada inválida! Digite um número inteiro.");
             }
         }
-        return opcao;
+    }
+
+    private String lerTexto(String mensagem) {
+        System.out.print(mensagem);
+        return scanner.nextLine().trim();
     }
 
     private void cadastrarPaciente() {
-        System.out.print("Nome do paciente: ");
-        String nome = scanner.nextLine().trim();
-        int id;
-        while (true){
-            System.out.print("ID do paciente:");
-            String entrada = scanner.nextLine();
-            try {
-                id = Integer.parseInt(entrada);
-                if (listaPacientes.buscarPorId(id) != null){
-                    System.out.println("ID já existente. Tente outro.");
-                    continue;
-                }
-                break;
-            }catch (NumberFormatException e){
-                System.out.println("ID inválido. Digite um número inteiro.");
-            }
-        }
-
-        System.out.print("Motivo da consulta: ");
-        String motivo = scanner.nextLine().trim();
-
-        String prioridade;
-        while (true){
-            System.out.print("Prioridade do paciente [Emergência, Urgência, Normal]: ");
-            prioridade = scanner.nextLine().trim();
-            if(prioridade.equalsIgnoreCase("emergência") ||
-                prioridade.equalsIgnoreCase("urgência") ||
-                prioridade.equalsIgnoreCase("normal")){
-                break;
-            }else {
-                System.out.println("Prioridade inválida. Digite Emergência, Urgência ou Normal.");
-            }
-        }
-
-        try {
-            Paciente paciente = new Paciente(nome, id, motivo, prioridade);
-            listaPacientes.adicionar(paciente);
-            pilhaOperacoes.push(new Operacao(TipoOperacoes.CADASTRAR, paciente));
-            System.out.println("Paciente cadastrado com sucesso!");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Erro: " + e.getMessage());
-        }
+        String nome = lerTexto("Nome do paciente: ");
+        int id = lerInteiro("ID do paciente: ");
+        String motivo = lerTexto("Motivo da consulta: ");
+        String prioridade = lerTexto("Prioridade [Emergência, Urgência, Normal]: ");
+        servico.cadastrar(nome, id, motivo, prioridade);
+        System.out.println("Paciente cadastrado com sucesso!");
     }
 
     private void adicionarPacienteAFila() {
-        int id;
-        while (true) {
-            System.out.print("ID do paciente: ");
-            String entrada = scanner.nextLine();
-            try {
-                id = Integer.parseInt(entrada);
-                break;
-            } catch (NumberFormatException e) {
-                System.out.println("ID inválido. Digite um número inteiro.");
-            }
-        }
-
-        Paciente paciente = listaPacientes.buscarPorId(id);
-        if (paciente != null) {
-            fila.adicionar(paciente);
-            pilhaOperacoes.push(new Operacao(TipoOperacoes.ADICIONAR_FILA, paciente));
-            System.out.println("Paciente adicionado à fila de atendimento!");
-        } else {
-            System.out.println("Paciente não encontrado!");
-        }
+        int id = lerInteiro("ID do paciente: ");
+        servico.adicionarNaFila(id);
+        System.out.println("Paciente adicionado à fila de atendimento!");
     }
 
     private void chamarProximoPaciente() {
-        Paciente paciente = fila.chamarProximo();
-        if (paciente != null) {
-            historico.adicionar(paciente);
-            pilhaOperacoes.push(new Operacao(TipoOperacoes.CHAMAR_PACIENTE, paciente));
-            System.out.println("Atendendo: " + paciente.getNome());
-        } else {
-            System.out.println("Nenhum paciente na fila de espera.");
-        }
+        Paciente paciente = servico.chamarProximo();
+        System.out.println("Atendendo: " + paciente.getNome());
     }
 
-    private void verFilaDeEspera() {
-        System.out.println("\n========== Fila de Espera ===========");
-        fila.exibirFormatado();
-    }
-
-    private void cancelarAtendimento(){
-        //1. verifica se há atendimentos no histórico
-        Paciente ultimoAtendido = historico.getUltimoAtendido();
-
-        if (ultimoAtendido == null){
+    private void cancelarAtendimento() {
+        Paciente ultimo = servico.ultimoAtendido();
+        if (ultimo == null) {
             System.out.println("Nenhum paciente foi atendido ainda!");
             return;
         }
-        // 2. mostra os dados do ultimo atendido
-        System.out.println("\nUltimo atendido: "+ ultimoAtendido.exibirFormatado());
+        System.out.println("\nÚltimo atendido:\n" + Paciente.cabecalhoTabela());
+        System.out.println(ultimo.exibirFormatado());
+        System.out.println(Paciente.rodapeTabela());
 
         String confirmacao;
-        while (true) {
-            System.out.print("Confirmar cancelamento? (Sim/Não): ");
-            confirmacao = scanner.nextLine().trim();
-            if (confirmacao.equalsIgnoreCase("sim") || confirmacao.equalsIgnoreCase("não")) {
-                break;
-            } else {
-                System.out.println("Entrada inválida. Responda com 'Sim' ou 'Não'.");
-            }
-        }
+        do {
+            confirmacao = lerTexto("Confirmar cancelamento? (Sim/Não): ");
+        } while (!confirmacao.equalsIgnoreCase("sim") && !confirmacao.equalsIgnoreCase("não")
+                && !confirmacao.equalsIgnoreCase("nao"));
 
-        if(confirmacao.equalsIgnoreCase("sim")) {
-            Paciente pacienteCancelado = historico.removerERetornarUltimoAtendido();
-            fila.adicionar(pacienteCancelado);
-            pilhaOperacoes.push(new Operacao(TipoOperacoes.CANCELAR_ATENDIMENTO, pacienteCancelado));
-            System.out.println("Atendimento cancelado com sucesso: " + pacienteCancelado.getNome());
+        if (confirmacao.equalsIgnoreCase("sim")) {
+            Paciente cancelado = servico.cancelarUltimoAtendimento();
+            System.out.println("Atendimento cancelado: " + cancelado.getNome() + " voltou para a fila.");
         } else {
             System.out.println("Cancelamento não confirmado. Operação abortada.");
-        }
-
-    }
-
-    private void verHistoricoAtendimentos() {
-        System.out.println("\n======== Histórico de Atendimentos ========");
-        Paciente[] atendimentos = historico.getAtendimentos();
-        for (int i = 0; i < historico.getTamanho(); i++) {
-            System.out.println(atendimentos[i].exibirFormatado());
         }
     }
 
     private void desfazerUltimaOperacao() {
-        Operacao ultimaOperacao = pilhaOperacoes.pop();
-        if (ultimaOperacao == null) {
-            System.out.println("Nenhuma operação para desfazer.");
+        Operacao desfeita = servico.desfazerUltimaOperacao();
+        System.out.println("Operação desfeita: " + desfeita.getTipo() + " (" + desfeita.getPaciente().getNome() + ")");
+    }
+
+    private void imprimirTabela(String titulo, Paciente[] pacientes) {
+        System.out.println("\n========== " + titulo + " ==========");
+        if (pacientes.length == 0) {
+            System.out.println("(vazio)");
             return;
         }
-
-        Paciente paciente = ultimaOperacao.getPaciente();
-
-        switch (ultimaOperacao.getTipo()) {
-            case CADASTRAR -> {
-                listaPacientes.removerPorId(paciente.getId());
-                System.out.println("Cadastro desfeito: " + paciente.getNome());
-            }
-            case ADICIONAR_FILA -> {
-                fila.removerPaciente(paciente);
-                System.out.println("Remoção da fila desfeita: " + paciente.getNome());
-            }
-            case CHAMAR_PACIENTE -> {
-                historico.removerUltimo();
-                fila.adicionar(paciente);
-                System.out.println("Chamada desfeita: " + paciente.getNome() + " voltou para a fila");
-            }
-            case CANCELAR_ATENDIMENTO -> {
-            // Reverte o cancelamento: tira da fila e coloca no histórico
-            fila.removerPaciente(ultimaOperacao.getPaciente());
-            historico.adicionar(ultimaOperacao.getPaciente());
-                System.out.println("Cancelamento desfeito: "+ ultimaOperacao.getPaciente().getNome()+"Voltou ao atendimento.");
-            }
+        System.out.println(Paciente.cabecalhoTabela());
+        for (Paciente p : pacientes) {
+            System.out.println(p.exibirFormatado());
         }
+        System.out.println(Paciente.rodapeTabela());
     }
 }
